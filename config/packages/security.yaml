@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../schema.json
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    providers:
+        app_user_provider:
+            entity:
+                class: App\Entity\User
+                property: email
+
+    role_hierarchy:
+        # Administrator o'qituvchi API'siga ham kira oladi (barcha kurslar kontentini tahrirlash).
+        ROLE_ADMIN: [ROLE_TEACHER]
+        ROLE_SUPER_ADMIN: [ROLE_ADMIN]
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        main:
+            lazy: true
+            provider: app_user_provider
+            user_checker: App\Security\UserChecker
+            user_checker_on_refresh: true
+            entry_point: App\Security\ApiAuthHandler
+            access_denied_handler: App\Security\ApiAuthHandler
+            json_login:
+                check_path: api_login
+                username_path: email
+                password_path: password
+                failure_handler: App\Security\ApiAuthHandler
+            logout:
+                path: api_logout
+
+    # Faqat birinchi mos qoida qo'llanadi
+    access_control:
+        - { path: ^/api/(login|logout|register|teacher-application|public|click), roles: PUBLIC_ACCESS }
+        - { path: ^/api/student, roles: ROLE_STUDENT }
+        - { path: ^/api/teacher, roles: ROLE_TEACHER }
+        - { path: ^/api/admin, roles: ROLE_ADMIN }
+        - { path: ^/api, roles: ROLE_USER }
+
+when@test:
+    security:
+        password_hashers:
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10
